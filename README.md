@@ -12,6 +12,22 @@ Web application for managing employee leave requests.
 - Data extraction to CSV and encrypted full backups
 - Theme selector, mobile-friendly design
 - Fast leaves report
+- Interactive bulk PTO adjustment for admins (dry run, history and undo)
+
+## Bulk PTO adjustment (admin)
+
+Admins can adjust vacation and personal-day balances for many employees at once
+from **Settings > Bulk PTO Adjust (interactive)** (`/settings/bulk-adjust`). The older
+CSV-based bulk adjustment is still available as **Bulk PTO Adjustment (CSV)**.
+
+- **Choose employees**: filter by department, role, status or name, then tick individuals or select all.
+- **Choose the year**: this year, last year or next year.
+- **Adjusters**: for vacation and personal days, either add/subtract a number of days or set an exact value (decimals allowed, -100 to 100). The table shows each employee's real current balance (days left) and the new balance as you type.
+- **Dry run first**: Preview computes the full before/after on the server without saving anything and flags warnings (for example negative balances or changes over 10 days). Apply is only available after a preview, and it applies exactly what was previewed.
+- **History and undo**: every apply is stored as a batch with per-employee before/after values and an optional reason, and is written to the audit log. A batch can be undone from History; anyone whose balance changed since is skipped and listed, with an option to restore them anyway. Batches are never deleted.
+
+Balances are stored as per-year rows in `user_allowance_adjustment` (`adjustment` changes the yearly allowance pool, `personal_adjustment` changes personal days, which are taken from the same pool). Applying needs the migration `add_bulk_adjustment` (`npx prisma migrate deploy`, run automatically by `npm start`).
+
 
 ## Quick start (Docker Compose)
 

@@ -173,6 +173,8 @@ describe('bulk PTO adjust', () => {
 
   it('falls back to the previous year adjustment when the year has no row', async () => {
     const uid = ids[1]
+    // fall-back only looks at years >= the employee's start year (as the app does)
+    await prisma.users.update({ where: { id: uid }, data: { start_date: new Date('2020-01-01T00:00:00Z') } })
     await prisma.user_allowance_adjustment.deleteMany({ where: { user_id: uid } })
     await prisma.user_allowance_adjustment.create({
       data: { user_id: uid, year: YEAR - 1, adjustment: 4, personal_adjustment: 9, carried_over_allowance: 2, created_at: new Date() }
