@@ -46,7 +46,7 @@ describe('bulk PTO adjust', () => {
     const admin = await prisma.users.findFirst({ where: { email } })
     adminId = admin.id
     for (const n of ['One', 'Two']) {
-      const e = `bulk_${n}_${Date.now()}@example.com`
+      const e = `bulk_${n.toLowerCase()}_${Date.now()}@example.com`
       await addEmployee(agent, { email: e, departmentId: admin.department_id, name: 'Bulk', lastname: n })
       ids.push((await prisma.users.findFirst({ where: { email: e } })).id)
     }
