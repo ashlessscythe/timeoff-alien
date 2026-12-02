@@ -1,0 +1,453 @@
+{{> header }}
+
+<h1>Bulk PTO Adjustment</h1>
+<p class="lead">Adjust vacation and personal days for several employees at once. Nothing is saved until you preview and confirm, and every change can be undone from History.</p>
+
+{{> show_flash_messages }}
+
+<ol class="breadcrumb">
+  <li><a href="/settings/general/">Settings</a></li>
+  <li class="active">Bulk PTO Adjust</li>
+</ol>
+
+<div id="ba-banner" class="ba-banner" role="status" aria-live="polite" style="display:none"></div>
+
+<div id="ba-app" data-year="{{year}}">
+
+  <div class="panel panel-default">
+    <div class="panel-heading"><strong>1. Choose employees</strong></div>
+    <div class="panel-body">
+      <div class="row ba-filters">
+        <div class="col-sm-3 col-xs-12">
+          <label for="ba-q" class="control-label">Search by name</label>
+          <input type="search" id="ba-q" class="form-control" placeholder="Name or email" autocomplete="off">
+        </div>
+        <div class="col-sm-3 col-xs-6">
+          <label for="ba-dept" class="control-label">Department</label>
+          <select id="ba-dept" class="form-control">
+            <option value="">All departments</option>
+            {{#each departments}}<option value="{{id}}">{{name}}</option>{{/each}}
+          </select>
+        </div>
+        <div class="col-sm-2 col-xs-6">
+          <label for="ba-role" class="control-label">Role</label>
+          <select id="ba-role" class="form-control">
+            <option value="">Any role</option>
+            <option value="admin">Admins</option>
+            <option value="manager">Managers</option>
+            <option value="employee">Employees</option>
+          </select>
+        </div>
+        <div class="col-sm-2 col-xs-6">
+          <label for="ba-status" class="control-label">Status</label>
+          <select id="ba-status" class="form-control">
+            <option value="active" selected>Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+        <div class="col-sm-2 col-xs-6">
+          <label for="ba-year" class="control-label">Year</label>
+          <select id="ba-year" class="form-control">
+            {{#each years}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-default">
+    <div class="panel-heading"><strong>2. Choose the change</strong></div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="col-md-6 ba-adjuster" data-field="adjustment">
+          <h4>Vacation days</h4>
+          <div class="form-inline">
+            <select class="form-control ba-mode" aria-label="Vacation days mode">
+              <option value="delta">Add / subtract</option>
+              <option value="set">Set to</option>
+            </select>
+            <input type="text" inputmode="decimal" class="form-control ba-value" placeholder="e.g. 2 or -0.5" aria-label="Vacation days value" autocomplete="off">
+          </div>
+          <p class="help-block ba-error text-danger" style="display:none"></p>
+          <p class="help-block">Leave empty to not change vacation days. Changes the yearly allowance for the selected year.</p>
+        </div>
+        <div class="col-md-6 ba-adjuster" data-field="personal_adjustment">
+          <h4>Personal days</h4>
+          <div class="form-inline">
+            <select class="form-control ba-mode" aria-label="Personal days mode">
+              <option value="delta">Add / subtract</option>
+              <option value="set">Set to</option>
+            </select>
+            <input type="text" inputmode="decimal" class="form-control ba-value" placeholder="e.g. 1 or 0.5" aria-label="Personal days value" autocomplete="off">
+          </div>
+          <p class="help-block ba-error text-danger" style="display:none"></p>
+          <p class="help-block">Leave empty to not change personal days. Personal days are part of the yearly allowance, so adding personal days without adding vacation days moves days from regular to personal.</p>
+        </div>
+      </div>
+      <p class="help-block">"Set to" sets the manual adjustment itself (on top of the department allowance), not the final total. Use values between -100 and 100, up to 2 decimals.</p>
+      <div class="form-group">
+        <label for="ba-reason">Note (optional)</label>
+        <input type="text" id="ba-reason" class="form-control" maxlength="500" placeholder="e.g. Year-end goodwill days">
+      </div>
+      <p class="ba-form-error text-danger" style="display:none"></p>
+    </div>
+  </div>
+
+  <div class="panel panel-default ba-loadable" id="ba-employees-panel">
+    <div class="ba-loading" id="ba-loading" role="status" aria-live="polite" hidden><span class="ba-spinner" aria-hidden="true"></span><span>Updating employees&hellip;</span></div>
+    <div class="panel-heading">
+      <strong>Employees</strong>
+      <span class="text-muted" id="ba-count"></span>
+    </div>
+    <div class="ba-scroll" id="ba-scroll">
+    <table class="table table-hover ba-table" id="ba-table">
+      <thead>
+        <tr>
+          <th class="ba-check"><input type="checkbox" id="ba-all" aria-label="Select all shown employees"></th>
+          <th>Employee</th>
+          <th class="ba-num">Vacation days left: current</th>
+          <th class="ba-num">New</th>
+          <th class="ba-num">Personal days left: current</th>
+          <th class="ba-num">New</th>
+        </tr>
+      </thead>
+      <tbody id="ba-rows"><tr><td colspan="6" class="text-muted">Loading...</td></tr></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="panel panel-info" id="ba-preview" style="display:none">
+    <div class="panel-heading"><strong>Preview</strong> <span class="text-muted">- nothing has been saved yet</span></div>
+    <div class="panel-body" id="ba-preview-body"></div>
+  </div>
+
+  <div class="ba-actionbar" id="ba-actionbar">
+    <div class="ba-actionbar-text" id="ba-actionbar-text">No employees selected</div>
+    <div class="ba-actionbar-buttons">
+      <button type="button" class="btn btn-default" id="ba-preview-btn" disabled>Preview changes</button>
+      <button type="button" class="btn btn-success" id="ba-apply-btn" disabled>Review &amp; apply</button>
+    </div>
+  </div>
+</div>
+
+<h2 id="ba-history-title">History</h2>
+<p class="text-muted">Every applied change is kept here. Undoing a change restores the previous values and keeps the record.</p>
+<div id="ba-history"><p class="text-muted">Loading...</p></div>
+
+<div class="modal fade" id="ba-confirm" tabindex="-1" role="dialog" aria-labelledby="ba-confirm-title">
+  <div class="modal-dialog" role="document"><div class="modal-content">
+    <div class="modal-header">
+      <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h4 class="modal-title" id="ba-confirm-title">Apply these changes?</h4>
+    </div>
+    <div class="modal-body" id="ba-confirm-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-default" data-dismiss="modal">Go back</button>
+      <button type="button" class="btn btn-success" id="ba-confirm-apply">Apply changes</button>
+    </div>
+  </div></div>
+</div>
+
+<div class="modal fade" id="ba-undo" tabindex="-1" role="dialog" aria-labelledby="ba-undo-title">
+  <div class="modal-dialog" role="document"><div class="modal-content">
+    <div class="modal-header">
+      <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h4 class="modal-title" id="ba-undo-title">Undo this change?</h4>
+    </div>
+    <div class="modal-body" id="ba-undo-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+      <button type="button" class="btn btn-primary" id="ba-undo-go">Undo change</button>
+    </div>
+  </div></div>
+</div>
+
+<script src="/settings/bulk-adjust/balances.js"></script>
+
+<style>
+  .ba-banner { padding: 14px 16px; border-radius: 4px; margin-bottom: 15px; background: #dff0d8; border: 1px solid #c3e6cb; color: #2d5a27; }
+  .ba-banner.ba-info { background: #e8f1fa; border-color: #bcd7ef; color: #1f4e79; }
+  .ba-banner.ba-problem { background: #fdf0f0; border-color: #f0c4c4; color: #8a1f1f; }
+  .ba-banner .btn { margin-left: 8px; }
+  .ba-filters label { font-weight: 600; font-size: 12px; margin-top: 6px; }
+  .ba-loadable { position: relative; }
+  .ba-loading { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(255,255,255,.7); color: #555; font-weight: 600; }
+  .ba-loading[hidden] { display: none; }
+  .ba-spinner { width: 22px; height: 22px; border: 3px solid #ccc; border-top-color: #337ab7; border-radius: 50%; animation: ba-spin .8s linear infinite; }
+  @keyframes ba-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ba-spinner { animation-duration: 2.4s; } }
+  .ba-scroll { max-height: 70vh; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .ba-scroll > .ba-table { margin-bottom: 0; }
+  .ba-scroll > .ba-table thead th { position: sticky; top: 0; z-index: 5; background: #f5f5f5; box-shadow: inset 0 -1px 0 #ddd; }
+  .ba-table .ba-num { text-align: right; white-space: nowrap; }
+  .ba-table .ba-check { width: 36px; }
+  .ba-table .ba-new { font-weight: 600; }
+  .ba-table .ba-changed { color: #2d7a2d; }
+  .ba-table .ba-muted { color: #999; }
+  .ba-actionbar { position: sticky; bottom: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin: 0 -15px 20px; background: #fff; border-top: 1px solid #ddd; box-shadow: 0 -2px 6px rgba(0,0,0,.08); }
+  .ba-actionbar-buttons .btn { margin-left: 6px; }
+  .ba-warn { color: #8a6d3b; }
+  .ba-risk { background: #fcf8e3; }
+  .ba-history-item { border: 1px solid #ddd; border-radius: 4px; margin-bottom: 10px; padding: 10px 14px; }
+  .ba-history-item.ba-reverted { background: #f7f7f7; color: #777; }
+  .ba-history-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .ba-history-details { margin-top: 10px; display: none; }
+  .ba-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #e8f1fa; color: #1f4e79; }
+  .ba-pill.ba-pill-reverted { background: #eee; color: #666; }
+  @media (max-width: 767px) {
+    .ba-scroll { max-height: none; overflow: visible; }
+    .ba-table thead { display: none; }
+    .ba-table, .ba-table tbody, .ba-table tr, .ba-table td { display: block; width: 100%; }
+    .ba-table tr { border: 1px solid #ddd; border-radius: 4px; margin-bottom: 10px; padding: 8px 10px; background: #fff; }
+    .ba-table td { border: 0 !important; padding: 3px 0 !important; text-align: left !important; }
+    .ba-table td[data-label]:before { content: attr(data-label) ": "; color: #777; font-size: 12px; }
+    .ba-table td.ba-check { width: auto; }
+    .ba-actionbar-buttons { width: 100%; display: flex; gap: 6px; }
+    .ba-actionbar-buttons .btn { flex: 1; margin: 0; }
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var $ = window.jQuery
+  var MIN = -100, MAX = 100, LARGE = 10
+  var state = { users: [], selected: {}, preview: null, busy: false }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
+  function r2(n) { return Math.round((n + Number.EPSILON) * 100) / 100 }
+  function fmt(n) { n = r2(n); return (n > 0 ? '+' : '') + n }
+  function num(n) { return String(r2(n)) }
+  function fieldLabel(f) { return f === 'adjustment' ? 'vacation' : 'personal' }
+
+  function readAdjusters() {
+    var out = {}, errors = {}, any = false
+    $('.ba-adjuster').each(function () {
+      var f = $(this).data('field'), raw = $.trim($(this).find('.ba-value').val()), mode = $(this).find('.ba-mode').val()
+      if (raw === '') return
+      any = true
+      if (!/^[-+]?\d+(\.\d+)?$/.test(raw)) { errors[f] = 'Please enter a number, for example 2 or 0.5.'; return }
+      var v = Number(raw)
+      if (v < MIN || v > MAX) { errors[f] = 'Please enter a value between ' + MIN + ' and ' + MAX + '.'; return }
+      if (Math.abs(r2(v) - v) > 1e-9) { errors[f] = 'Please use at most 2 decimal places.'; return }
+      out[f] = { mode: mode, value: r2(v) }
+    })
+    return { adjusters: out, errors: errors, any: any }
+  }
+
+  function showFieldErrors(errors) {
+    $('.ba-adjuster').each(function () {
+      var e = errors[$(this).data('field')]
+      $(this).find('.ba-error').text(e || '').toggle(!!e)
+      $(this).find('.form-inline').toggleClass('has-error', !!e)
+    })
+    $('.ba-form-error').text(errors._form || '').toggle(!!errors._form)
+  }
+
+  function newVal(cur, a) { return !a ? cur : (a.mode === 'set' ? a.value : r2(cur + a.value)) }
+  function selectedIds() { return Object.keys(state.selected).filter(function (k) { return state.selected[k] }).map(Number) }
+
+  function renderRows() {
+    var a = readAdjusters().adjusters
+    var B = window.BulkAdjustBalances
+    var html = state.users.map(function (u) {
+      var nAdj = newVal(u.current.adjustment, a.adjustment), nPers = newVal(u.current.personal_adjustment, a.personal_adjustment)
+      var cur = u.balances, nb = B.computeBalances(u.balance_ctx, nAdj, nPers)
+      var cv = nb.vacation_remaining !== cur.vacation_remaining, cp = nb.personal_remaining !== cur.personal_remaining
+      var anyAdj = a.adjustment || a.personal_adjustment
+      return '<tr data-id="' + u.id + '">' +
+        '<td class="ba-check"><input type="checkbox" class="ba-sel" ' + (state.selected[u.id] ? 'checked' : '') + ' aria-label="Select ' + esc(u.name) + '"></td>' +
+        '<td data-label="Employee"><strong>' + esc(u.name) + '</strong><br><small class="text-muted">' + esc(u.department) + ' &middot; ' + esc(u.role) + (u.active ? '' : ' &middot; inactive') + '<br>' +
+        'Allowance ' + num(cur.total_allowance) + ' (personal ' + num(cur.personal_limit) + '), used ' + num(cur.taken_total) + '</small></td>' +
+        '<td class="ba-num" data-label="Vacation days left, current">' + num(cur.vacation_remaining) + '</td>' +
+        '<td class="ba-num ba-new ' + (cv ? 'ba-changed' : 'ba-muted') + '" data-label="Vacation days left, new">' + (anyAdj ? num(nb.vacation_remaining) : '-') + '</td>' +
+        '<td class="ba-num" data-label="Personal days left, current">' + num(cur.personal_remaining) + '</td>' +
+        '<td class="ba-num ba-new ' + (cp ? 'ba-changed' : 'ba-muted') + '" data-label="Personal days left, new">' + (anyAdj ? num(nb.personal_remaining) : '-') + '</td></tr>'
+    }).join('')
+    $('#ba-rows').html(html || '<tr><td colspan="6" class="text-muted">No employees match these filters.</td></tr>')
+    refreshBar()
+  }
+
+  function refreshBar() {
+    var n = selectedIds().length, read = readAdjusters(), ok = n > 0 && read.any && !Object.keys(read.errors).length
+    $('#ba-count').text('(' + state.users.length + ' shown, ' + n + ' selected)')
+    $('#ba-all').prop('checked', state.users.length > 0 && state.users.every(function (u) { return state.selected[u.id] }))
+    $('#ba-actionbar-text').text(n ? n + ' selected' + (state.preview ? ' - preview ready, apply when you are happy' : ' - preview first to see exactly what will change') : 'No employees selected')
+    $('#ba-preview-btn').prop('disabled', !ok || state.busy)
+    $('#ba-apply-btn').prop('disabled', !(state.preview && ok) || state.busy)
+  }
+
+  function invalidatePreview() { state.preview = null; $('#ba-preview').hide() }
+
+  function api(method, url, body) {
+    return $.ajax({ url: url, method: method, contentType: 'application/json', dataType: 'json', data: body ? JSON.stringify(body) : undefined })
+      .then(function (d) { return d }, function (xhr) {
+        var j = xhr.responseJSON || {}
+        return $.Deferred().reject({ error: j.error || 'Something went wrong. Nothing was changed.', fieldErrors: j.fieldErrors }).promise()
+      })
+  }
+
+  var loadSeq = 0
+  function setLoading(on) {
+    $('#ba-loading').prop('hidden', !on)
+    $('#ba-employees-panel').attr('aria-busy', on ? 'true' : 'false')
+  }
+
+  function loadUsers() {
+    var q = { year: $('#ba-year').val(), q: $('#ba-q').val(), department_id: $('#ba-dept').val(), role: $('#ba-role').val(), status: $('#ba-status').val() }
+    var seq = ++loadSeq
+    setLoading(true)
+    return $.getJSON('/settings/bulk-adjust/users/', q).done(function (d) {
+      if (seq !== loadSeq) return // a newer filter change is in flight; ignore this stale reply
+      state.users = d.users
+      renderRows()
+    }).fail(function () {
+      if (seq === loadSeq) banner('problem', 'Could not load employees. Please refresh the page.')
+    }).always(function () {
+      if (seq === loadSeq) setLoading(false)
+    })
+  }
+
+  function banner(kind, html) {
+    var cls = kind === 'problem' ? 'ba-problem' : kind === 'info' ? 'ba-info' : ''
+    $('#ba-banner').attr('class', 'ba-banner ' + cls).html(html).show()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function request() {
+    return { year: Number($('#ba-year').val()), user_ids: selectedIds(), adjusters: readAdjusters().adjusters, reason: $.trim($('#ba-reason').val()) }
+  }
+
+  function renderPreview(p) {
+    var s = p.summary, html = '<p><strong>' + s.changed + '</strong> of ' + s.selected + ' employees would change (' + esc(p.description) + ').' +
+      (s.unchanged ? ' ' + s.unchanged + ' already match and will be left as they are.' : '') + '</p>'
+    if (s.risky) html += '<p class="ba-warn">Please look at the highlighted rows before applying.</p>'
+    html += '<table class="table table-condensed ba-table"><thead><tr><th>Employee</th><th class="ba-num">Vacation days left: before</th><th class="ba-num">after</th><th class="ba-num">Personal days left: before</th><th class="ba-num">after</th><th>Notes</th></tr></thead><tbody>'
+    p.rows.forEach(function (r) {
+      var bb = r.balances
+      html += '<tr class="' + (r.warnings.some(function (w) { return w.level === 'risk' }) ? 'ba-risk' : '') + '"><td data-label="Employee">' + esc(r.name) + '<br><small class="text-muted">Allowance ' + num(bb.before.total_allowance) + ' &rarr; ' + num(bb.after.total_allowance) + '</small></td>' +
+        '<td class="ba-num" data-label="Vacation days left, before">' + num(bb.before.vacation_remaining) + '</td><td class="ba-num ba-new" data-label="Vacation days left, after">' + num(bb.after.vacation_remaining) + '</td>' +
+        '<td class="ba-num" data-label="Personal days left, before">' + num(bb.before.personal_remaining) + '</td><td class="ba-num ba-new" data-label="Personal days left, after">' + num(bb.after.personal_remaining) + '</td>' +
+        '<td data-label="Notes">' + r.warnings.map(function (w) { return '<small class="' + (w.level === 'risk' ? 'ba-warn' : 'text-muted') + '">' + esc(w.message) + '</small>' }).join('<br>') + '</td></tr>'
+    })
+    $('#ba-preview-body').html(html + '</tbody></table>')
+    $('#ba-preview').show()
+    $('html, body').animate({ scrollTop: $('#ba-preview').offset().top - 20 }, 250)
+  }
+
+  function doPreview() {
+    var read = readAdjusters(); showFieldErrors(read.errors)
+    if (Object.keys(read.errors).length) return
+    state.busy = true; refreshBar()
+    api('POST', '/settings/bulk-adjust/preview/', request()).done(function (p) {
+      state.preview = p; renderPreview(p)
+    }).fail(function (e) {
+      if (e.fieldErrors) showFieldErrors(e.fieldErrors); else banner('problem', esc(e.error))
+    }).always(function () { state.busy = false; refreshBar() })
+  }
+
+  function openConfirm() {
+    var p = state.preview, s = p.summary
+    var html = '<p><strong>' + s.changed + ' employee' + (s.changed === 1 ? '' : 's') + '</strong>: ' + esc(p.description) + ' for ' + esc($('#ba-year').val()) + '.</p>' +
+      '<p class="text-muted">You can undo this from History afterwards. Previous values are kept.</p>'
+    if (s.unchanged) html += '<p class="text-muted">' + s.unchanged + ' employee' + (s.unchanged === 1 ? '' : 's') + ' already match and will not be touched.</p>'
+    if (s.risky) {
+      html += '<div class="ba-risk" style="padding:10px;border-radius:4px"><p class="ba-warn"><strong>Worth a second look:</strong></p><ul>'
+      if (s.negative) html += '<li>' + s.negative + ' employee' + (s.negative === 1 ? '' : 's') + ' would end up with a negative allowance.</li>'
+      if (s.large) html += '<li>' + s.large + ' employee' + (s.large === 1 ? '' : 's') + ' would change by more than ' + LARGE + ' days.</li>'
+      html += '</ul><label><input type="checkbox" id="ba-ack"> I have reviewed these and want to continue</label></div>'
+    }
+    $('#ba-confirm-body').html(html)
+    $('#ba-confirm-apply').prop('disabled', !!s.risky)
+    $('#ba-ack').on('change', function () { $('#ba-confirm-apply').prop('disabled', !this.checked) })
+    $('#ba-confirm').modal('show')
+  }
+
+  function doApply() {
+    var body = request(); body.token = state.preview.token; body.acknowledge = $('#ba-ack').is(':checked')
+    $('#ba-confirm-apply').prop('disabled', true)
+    api('POST', '/settings/bulk-adjust/apply/', body).done(function (r) {
+      $('#ba-confirm').modal('hide')
+      invalidatePreview()
+      banner('ok', '<strong>Done.</strong> Updated ' + r.applied + ' employee' + (r.applied === 1 ? '' : 's') + ' (' + esc(r.description) + '). ' +
+        '<button type="button" class="btn btn-default btn-sm" id="ba-undo-now">Undo this change</button>')
+      $('#ba-undo-now').on('click', function () { openUndo(r.batch_id, 'The ' + r.applied + ' employee' + (r.applied === 1 ? '' : 's') + ' just updated will go back to their previous values.') })
+      loadUsers(); loadHistory()
+    }).fail(function (e) {
+      $('#ba-confirm').modal('hide')
+      invalidatePreview(); refreshBar()
+      banner('problem', esc(e.error))
+      loadUsers()
+    })
+  }
+
+  var undoTarget = null
+  function openUndo(id, text, force) {
+    undoTarget = { id: id, force: !!force }
+    $('#ba-undo-title').text(force ? 'Restore these anyway?' : 'Undo this change?')
+    $('#ba-undo-body').html('<p>' + esc(text) + '</p><p class="text-muted">' + (force ? 'These employees were changed again after this adjustment, so restoring will overwrite those newer values.' : 'Anyone whose balance was changed again since will be skipped and listed for you. Nothing is deleted; the change stays in History.') + '</p>')
+    $('#ba-undo').modal('show')
+  }
+
+  function doUndo() {
+    var t = undoTarget
+    $('#ba-undo-go').prop('disabled', true)
+    api('POST', '/settings/bulk-adjust/batches/' + t.id + '/revert/', { force: t.force }).done(function (r) {
+      $('#ba-undo').modal('hide')
+      var html = '<strong>' + (r.restored.length ? 'Restored ' + r.restored.length + ' value' + (r.restored.length === 1 ? '' : 's') + '.' : 'Nothing was restored.') + '</strong>'
+      if (r.restored.length) {
+        html += '<br>Restored: ' + r.restored.map(function (x) { return esc(x.name) + ' (' + fieldLabel(x.field) + ' back to ' + num(x.to) + ')' }).join('; ') + '.'
+      }
+      if (r.skipped.length) {
+        html += '<br>Skipped ' + r.skipped.length + ' because their balance was changed after this adjustment: ' +
+          r.skipped.map(function (s) { return esc(s.name) + ' (' + fieldLabel(s.field) + ' is now ' + (s.current == null ? 'missing' : num(s.current)) + ', expected ' + num(s.expected) + ')' }).join('; ') +
+          '. <button type="button" class="btn btn-default btn-sm" id="ba-force">Restore these anyway</button>'
+      }
+      banner(r.skipped.length ? 'info' : 'ok', html)
+      $('#ba-force').on('click', function () { openUndo(r.batch_id, 'Restore the ' + r.skipped.length + ' skipped value' + (r.skipped.length === 1 ? '' : 's') + ' to what they were before?', true) })
+      loadUsers(); loadHistory()
+    }).fail(function (e) {
+      $('#ba-undo').modal('hide'); banner('problem', esc(e.error)); loadHistory()
+    }).always(function () { $('#ba-undo-go').prop('disabled', false) })
+  }
+
+  function describe(a) {
+    var l = { adjustment: 'vacation', personal_adjustment: 'personal' }
+    return Object.keys(a).map(function (f) { return a[f].mode === 'set' ? l[f] + ' set to ' + a[f].value : l[f] + ' ' + fmt(a[f].value) }).join(', ')
+  }
+
+  function loadHistory() {
+    $.getJSON('/settings/bulk-adjust/batches/').done(function (d) {
+      if (!d.batches.length) { $('#ba-history').html('<p class="text-muted">No bulk changes yet.</p>'); return }
+      $('#ba-history').html(d.batches.map(function (b) {
+        var reverted = b.status === 'reverted', date = new Date(b.created_at).toLocaleString()
+        var desc = b.params && b.params.adjusters ? describe(b.params.adjusters) : ''
+        var pill = reverted ? '<span class="ba-pill ba-pill-reverted">Undone' + (b.reverted_by ? ' by ' + esc(b.reverted_by) : '') + (b.reverted_at ? ' on ' + esc(new Date(b.reverted_at).toLocaleString()) : '') + '</span>' :
+          (b.pending_items < b.items.length ? '<span class="ba-pill">Partly undone</span>' : '<span class="ba-pill">Applied</span>')
+        var rows = b.items.map(function (i) {
+          return '<tr><td data-label="Employee">' + esc(i.name) + '</td><td data-label="Field">' + fieldLabel(i.field) + '</td><td class="ba-num" data-label="Before">' + num(i.before) + '</td><td class="ba-num" data-label="After">' + num(i.after) + '</td><td data-label="State">' + (i.reverted ? 'restored' : '') + '</td></tr>'
+        }).join('')
+        return '<div class="ba-history-item ' + (reverted ? 'ba-reverted' : '') + '"><div class="ba-history-head"><div><strong>' + esc(date) + '</strong> &middot; ' + esc(b.admin) + ' &middot; ' + b.employee_count + ' employee' + (b.employee_count === 1 ? '' : 's') + ' &middot; ' + b.year + '<br><span>' + esc(desc) + '</span>' + (b.reason ? ' <em>- ' + esc(b.reason) + '</em>' : '') + '</div><div>' + pill + ' ' +
+          '<button class="btn btn-link btn-sm ba-toggle" data-id="' + b.id + '">Details</button>' +
+          (b.pending_items ? '<button class="btn btn-default btn-sm ba-undo-btn" data-id="' + b.id + '" data-n="' + b.employee_count + '">Undo</button>' : '') +
+          '</div></div><div class="ba-history-details" id="ba-details-' + b.id + '"><table class="table table-condensed ba-table"><thead><tr><th>Employee</th><th>Field</th><th class="ba-num">Before</th><th class="ba-num">After</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
+      }).join(''))
+    }).fail(function () { $('#ba-history').html('<p class="text-muted">Could not load history.</p>') })
+  }
+
+  var t
+  $('#ba-q').on('input', function () { clearTimeout(t); t = setTimeout(function () { invalidatePreview(); loadUsers() }, 300) })
+  $('#ba-dept, #ba-role, #ba-status, #ba-year').on('change', function () { invalidatePreview(); loadUsers() })
+  $('.ba-adjuster').on('input change', 'input, select', function () { invalidatePreview(); showFieldErrors(readAdjusters().errors); renderRows() })
+  $('#ba-reason').on('input', invalidatePreview)
+  $('#ba-rows').on('change', '.ba-sel', function () { state.selected[$(this).closest('tr').data('id')] = this.checked; invalidatePreview(); refreshBar() })
+  $('#ba-all').on('change', function () { var c = this.checked; state.users.forEach(function (u) { state.selected[u.id] = c }); invalidatePreview(); renderRows() })
+  $('#ba-preview-btn').on('click', doPreview)
+  $('#ba-apply-btn').on('click', openConfirm)
+  $('#ba-confirm-apply').on('click', doApply)
+  $('#ba-undo-go').on('click', doUndo)
+  $('#ba-history').on('click', '.ba-toggle', function () { $('#ba-details-' + $(this).data('id')).toggle() })
+  $('#ba-history').on('click', '.ba-undo-btn', function () { openUndo($(this).data('id'), 'Restore the previous values for ' + $(this).data('n') + ' employee(s)?') })
+  loadUsers(); loadHistory()
+})
+</script>

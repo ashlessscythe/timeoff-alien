@@ -369,6 +369,7 @@ app.use('/settings/', require('./lib/route/settings'))
 // '/settings/' path is quite big hence there are two modules providing handlers for it
 app.use('/settings/', require('./lib/route/departments'))
 app.use('/settings/', require('./lib/route/bankHolidays'))
+app.use('/settings/', require('./lib/route/bulkAdjust'))
 
 app.use(
   '/users/',

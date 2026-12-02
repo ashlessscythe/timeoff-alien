@@ -91,6 +91,7 @@ model companies {
   limited_departments      String?                        // JSON array of department IDs that are restricted from requesting next year PTO before cutoff date
   leave_types_sort         String          @default("name_desc") @db.VarChar(32)
   audit                   audit[]
+  bulk_adjustment_batches bulk_adjustment_batches[]
   bank_holidays           bank_holidays[]
   comments                comments[]
   departments             departments[]
@@ -300,6 +301,9 @@ model users {
   leaves_leaves_user_idTousers     leaves[]                    @relation("leaves_user_idTousers")
   schedules                        schedules[]
   user_allowance_adjustment        user_allowance_adjustment[]
+  bulk_adjustment_batches_created  bulk_adjustment_batches[]     @relation("bulk_adjustment_batch_admin")
+  bulk_adjustment_batches_reverted bulk_adjustment_batches[]     @relation("bulk_adjustment_batch_reverter")
+  bulk_adjustment_items            bulk_adjustment_items[]
   user_feeds                       user_feeds[]
   user_messages                    user_messages[]
   companies                        companies                   @relation(fields: [company_id], references: [id], onDelete: Cascade)
@@ -334,4 +338,40 @@ model user_messages {
 
   @@index([company_id], map: "user_messages_company_id")
   @@index([user_id], map: "user_messages_user_id")
+}
+
+/// Bulk PTO adjustment batch (interactive admin tool). Batches are never deleted; reverting only flips status.
+model bulk_adjustment_batches {
+  id                  Int                     @id @default(autoincrement())
+  company_id          Int
+  admin_user_id       Int?
+  reason              String?
+  year                Int
+  params              Json
+  status              String                  @default("applied") @db.VarChar(20)
+  created_at          DateTime                @default(now()) @db.Timestamptz(6)
+  reverted_at         DateTime?               @db.Timestamptz(6)
+  reverted_by_user_id Int?
+  companies           companies               @relation(fields: [company_id], references: [id], onDelete: Cascade)
+  admin               users?                  @relation("bulk_adjustment_batch_admin", fields: [admin_user_id], references: [id], onDelete: SetNull)
+  reverted_by         users?                  @relation("bulk_adjustment_batch_reverter", fields: [reverted_by_user_id], references: [id], onDelete: SetNull)
+  items               bulk_adjustment_items[]
+
+  @@index([company_id, created_at], map: "bulk_adjustment_batches_company_created")
+}
+
+model bulk_adjustment_items {
+  id          Int                     @id @default(autoincrement())
+  batch_id    Int
+  user_id     Int
+  field       String                  @db.VarChar(30)
+  before      Float
+  after       Float
+  row_existed Boolean                 @default(true)
+  reverted_at DateTime?               @db.Timestamptz(6)
+  batch       bulk_adjustment_batches @relation(fields: [batch_id], references: [id], onDelete: Cascade)
+  users       users                   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([batch_id], map: "bulk_adjustment_items_batch_id")
+  @@index([user_id], map: "bulk_adjustment_items_user_id")
 }
