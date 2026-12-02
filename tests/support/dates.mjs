@@ -33,20 +33,36 @@ function isUtcWeekday(d) {
   return day !== 0 && day !== 6
 }
 
-/** Next named weekday on/after `from` + `minAheadDays` (UTC). */
-export function nextUtcWeekdayIso(from, dayName, minAheadDays = 7) {
+/**
+ * Next named weekday on/after `from` + `minAheadDays` (UTC).
+ * Year-safe: if the date plus `spanDays` would cross into the next calendar
+ * year (inter-year leave is rejected, and balances are per year), the date
+ * moves to the first matching weekday on/after Jan 5 of the next year.
+ */
+export function nextUtcWeekdayIso(from, dayName, minAheadDays = 7, spanDays = 12) {
   const target = UTC_DOW[dayName]
   if (target === undefined) {
     throw new Error(`nextUtcWeekdayIso: unknown day ${dayName}`)
   }
-  const d = new Date(from)
-  d.setUTCHours(12, 0, 0, 0)
-  d.setUTCDate(d.getUTCDate() + minAheadDays)
-  for (let i = 0; i < 21; i++) {
-    if (d.getUTCDay() === target) return d.toISOString().slice(0, 10)
-    d.setUTCDate(d.getUTCDate() + 1)
+  const find = start => {
+    const d = new Date(start)
+    d.setUTCHours(12, 0, 0, 0)
+    for (let i = 0; i < 21; i++) {
+      if (d.getUTCDay() === target) return d
+      d.setUTCDate(d.getUTCDate() + 1)
+    }
+    throw new Error(`nextUtcWeekdayIso: no ${dayName}`)
   }
-  throw new Error(`nextUtcWeekdayIso: no ${dayName}`)
+  const base = new Date(from)
+  base.setUTCHours(12, 0, 0, 0)
+  base.setUTCDate(base.getUTCDate() + minAheadDays)
+  let d = find(base)
+  const end = new Date(d)
+  end.setUTCDate(end.getUTCDate() + spanDays)
+  if (end.getUTCFullYear() !== d.getUTCFullYear()) {
+    d = find(new Date(Date.UTC(d.getUTCFullYear() + 1, 0, 5, 12)))
+  }
+  return d.toISOString().slice(0, 10)
 }
 
 /**
