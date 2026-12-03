@@ -590,8 +590,9 @@ describe('edit pending leave', () => {
     const emp = await prisma.users.findFirst({ where: { email: empEmail } })
     const { agent } = await loginAsNewAgent(app, empEmail, TEST_PASSWORD)
 
-    const fromDate = addDaysIso(28)
-    const toDate = addDaysIso(29)
+    // Tue-Wed, year-safe (avoid Dec->Jan inter-year bookings)
+    const fromDate = nextUtcWeekdayFrom(new Date(), 'Tuesday', 14, 2)
+    const toDate = addCalendarDaysIso(fromDate, 1)
     await bookLeave(agent, {
       leaveTypeId: holidayTypeId,
       fromDate,
