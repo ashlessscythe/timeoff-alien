@@ -361,6 +361,7 @@ app.use(
 
 app.use('/api/v1/', require('./lib/route/api'))
 app.use('/api/v1/notifications', require('./lib/route/api/notifications'))
+app.use('/api/v1/user-lookup', require('./lib/route/api/userLookup'))
 
 app.use('/calendar/', require('./lib/route/calendar'))
 

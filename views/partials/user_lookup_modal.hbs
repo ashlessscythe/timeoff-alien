@@ -1,0 +1,26 @@
+{{!-- Admin-only quick user lookup. Rendered only when logged_user.admin. --}}
+<link rel="stylesheet" href="/css/user-lookup.css">
+<div class="modal fade" id="user_lookup_modal" tabindex="-1" role="dialog" aria-labelledby="user_lookup_title" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="user_lookup_title"><span class="fa fa-search"></span> Quick user lookup</h4>
+      </div>
+      <div class="modal-body">
+        <input type="text" class="form-control" id="user_lookup_input" autocomplete="off"
+          placeholder="Search name, email or department…" aria-label="Search users">
+        <div class="ul-status text-muted" id="user_lookup_status" aria-live="polite"></div>
+        <ul class="list-group ul-results" id="user_lookup_results"></ul>
+
+        <div class="ul-actions hidden" id="user_lookup_actions">
+          <button type="button" class="btn btn-link btn-xs" id="user_lookup_back"><span class="fa fa-arrow-left"></span> Back to results</button>
+          <h5 class="ul-actions__name" id="user_lookup_selected"></h5>
+          <div class="list-group" id="user_lookup_action_list"></div>
+          <p class="text-muted ul-hint"><span class="fa fa-info-circle"></span> Tip: open in a new tab with Ctrl+click (Windows/Linux), Cmd+click (Mac), Shift+click (new window), or middle-click.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/js/user-lookup.js" defer></script>

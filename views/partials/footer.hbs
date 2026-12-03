@@ -7,6 +7,9 @@ leave_modal_form_action='/calendar/bookleave/'
 {{> confirm_edit_leave_modal }}
 {{> confirm_leave_action_modal }}
 {{/if}}
+{{#if logged_user.admin}}
+{{> user_lookup_modal }}
+{{/if}}
 
 <footer class="footer custom-footer" role="contentinfo">
   <div class="custom-footer__inner container">

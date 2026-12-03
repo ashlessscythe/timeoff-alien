@@ -84,6 +84,15 @@
 
           {{#if logged_user.admin}}
           <li>
+            <a href="#" class="btn btn-default" data-toggle="modal" data-target="#user_lookup_modal"
+              style="margin-top: 8px; padding: 6px 12px;" title="Quick user lookup (Ctrl+K)">
+              <span class="fa fa-search"></span>
+            </a>
+          </li>
+          {{/if}}
+
+          {{#if logged_user.admin}}
+          <li>
             <a href="/messages" class="btn btn-info" style="margin-top: 8px; padding: 6px 12px;" title="Issue Reports">
               <span class="fa fa-inbox"></span>
               <span class="label label-danger message-count hidden">0</span>

@@ -1,0 +1,11 @@
+#user_lookup_modal .ul-status { font-size: 12px; margin: 6px 0; min-height: 16px; }
+#user_lookup_modal .ul-results { max-height: 340px; overflow-y: auto; margin-bottom: 0; }
+#user_lookup_modal .ul-results .list-group-item { cursor: pointer; }
+#user_lookup_modal .ul-results .list-group-item:hover,
+#user_lookup_modal .ul-results .list-group-item.active-row { background-color: rgba(52, 152, 219, 0.12); }
+#user_lookup_modal .ul-name { font-weight: 600; }
+#user_lookup_modal .ul-sub { display: block; font-size: 12px; opacity: 0.75; }
+#user_lookup_modal .ul-badges { float: right; }
+#user_lookup_modal .ul-actions__name { margin: 4px 0 10px; font-weight: 600; }
+#user_lookup_modal .ul-actions .list-group-item .fa { width: 20px; text-align: center; margin-right: 6px; }
+#user_lookup_modal .ul-hint { font-size: 12px; margin: 8px 0 0; }
