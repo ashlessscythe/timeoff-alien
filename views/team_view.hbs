@@ -1,5 +1,6 @@
 {{> header }}
 
+<script>document.body.classList.add('teamview-page');</script>
 <div class="sticky-header">
   <h1>Team View</h1>
 
@@ -149,10 +150,8 @@
         <tbody>
           {{#each this.users_and_leaves}}
           <tr class="teamview-user-list-row" data-vpp-user-list-row={{this.user.id}}>
-            <td class="left-column-cell cross-link user-details-summary-trigger" data-user-id="{{this.user.id}}">{{#if
-              ../../logged_user.admin}} {{#with this.user }}<a href="/users/edit/{{this.id}}/">{{ this.full_name
-                }}</a>{{/with}}{{else}}{{#with this.user }}<span>{{ this.full_name }}</span>{{/with}}{{/if}}</td>
-            <td>
+            <td class="left-column-cell cross-link user-details-summary-trigger" data-user-id="{{this.user.id}}">{{#with this.user }}<span>{{ this.full_name }}</span>{{/with}}</td>
+            <td class="days-used-cell">
               <span class="teamview-deducted-days" {{#if statistics }}
                 data-content="In {{as_date_formatted ../../base_date 'MMMM, YYYY' }} {{#with this.user }}{{this.full_name}} used {{../../statistics.deducted_days }} days from allowance{{/with}}"
                 data-placement="right" data-toggle="popover" data-trigger="focus hover" {{/if}}>
@@ -205,19 +204,12 @@
           {{#each users_and_leaves}}
           <tr class="teamview-user-list-row" data-vpp-user-list-row={{this.user.id}}>
             <td class="left-column-cell cross-link user-details-summary-trigger" data-user-id="{{this.user.id}}">
-              {{#if ../logged_user.admin}}
-              {{#with this.user }}
-              <a href="/users/edit/{{this.id}}/" class="user-name">{{ this.full_name }}</a>
-              {{#with department}}<small class="text-muted department-name" title="{{name}}">({{name}})</small>{{/with}}
-              {{/with}}
-              {{else}}
               {{#with this.user }}
               <span class="user-name">{{ this.full_name }}</span>
               {{#with department}}<small class="text-muted department-name" title="{{name}}">({{name}})</small>{{/with}}
               {{/with}}
-              {{/if}}
             </td>
-            <td>
+            <td class="days-used-cell">
               <span class="teamview-deducted-days" {{#if statistics }}
                 data-content="In {{as_date_formatted ../base_date 'MMMM, YYYY' }} {{# with this.user }}{{this.full_name}} used {{../statistics.deducted_days }} days from allowance{{/with}}"
                 data-placement="right" data-toggle="popover" data-trigger="focus hover" {{/if}}>
@@ -250,10 +242,37 @@
     border-bottom: 1px solid var(--divider-color);
   }
 
+  /* Full-width page: break out of the narrow bootstrap container */
+  body.teamview-page>.container {
+    width: auto;
+    max-width: none;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  /* Single scroll area: vertical for rows, horizontal for dates.
+     Name / days-used columns are sticky so only the dates scroll sideways. */
   .scrollable-content {
-    overflow-y: auto;
+    overflow: auto;
     height: calc(100vh - 350px);
+    /* refined by JS to fill remaining viewport */
     position: relative;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .scrollable-content>.row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .scrollable-content .col-md-12 {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .team-view-table {
+    min-width: 100%;
   }
 
   /* Sticky table header styles */
@@ -389,15 +408,46 @@
     background-color: var(--background-color);
   }
 
+  .team-view-table {
+    --tv-name-w: 250px;
+    --tv-days-w: 50px;
+  }
+
   .left-column-cell {
-    width: 250px;
+    width: var(--tv-name-w);
+    min-width: var(--tv-name-w);
+    max-width: var(--tv-name-w);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    position: sticky;
+    left: 0;
+    z-index: 80;
+    background: var(--background-color);
   }
 
-  .team-view-table td:not(.left-column-cell) {
-    width: 30px;
+  .days-used-cell {
+    width: var(--tv-days-w);
+    min-width: var(--tv-days-w);
+    max-width: var(--tv-days-w);
+    text-align: center;
+    position: sticky;
+    left: var(--tv-name-w);
+    z-index: 80;
+    background: var(--background-color);
+    box-shadow: 2px 0 3px -1px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Header corner cell stays pinned both ways */
+  .team-view-table thead tr td.team-view-header:first-child {
+    left: 0;
+    z-index: 95;
+    text-align: left;
+  }
+
+  /* Vertical offset so days in the header never sit on top of body rows */
+  .team-view-table thead tr td {
+    z-index: 90;
   }
 
   /* Sort controls styling */
@@ -495,16 +545,18 @@
   }
 
   /* Fix calendar cell number visibility */
+  /* Desktop: cells share the remaining width so the whole month fits */
   td.calendar_cell {
-    width: 15px !important;
-    min-width: 15px !important;
-    max-width: 15px !important;
+    width: auto !important;
+    min-width: 12px !important;
+    max-width: none !important;
     position: relative;
     text-align: center;
     padding-top: 5px;
     padding-bottom: 5px;
   }
 
+  /* Day number lives in the 1st half-cell but is centred across both halves */
   td.calendar_cell span {
     position: relative;
     left: 0;
@@ -512,8 +564,89 @@
     display: block;
     text-align: center;
     z-index: 10;
-    width: 100%;
+    width: 200%;
+    white-space: nowrap;
     pointer-events: auto;
+  }
+
+  td.calendar_cell.half_1st {
+    z-index: 2;
+  }
+
+  td.calendar_cell.half_2nd {
+    z-index: 1;
+  }
+
+  /* Mobile / small screens */
+  @media (max-width: 767px) {
+    body.teamview-page>.container {
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+
+    .sticky-header {
+      position: static;
+      padding-bottom: 6px;
+    }
+
+    .sticky-header h1 {
+      font-size: 24px;
+      margin: 6px 0;
+    }
+
+    .sticky-header .lead {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .calendar-section-caption {
+      text-align: center;
+    }
+
+    .team-view-table {
+      --tv-name-w: 112px;
+      --tv-days-w: 30px;
+      font-size: 12px;
+    }
+
+    .team-view-table td {
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    td.calendar_cell {
+      min-width: 14px !important;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    td.calendar_cell span {
+      font-size: 11px;
+    }
+
+    .team-view-table .department-name {
+      display: none;
+    }
+
+    .team-view-table thead h3 {
+      display: none;
+    }
+
+    .team-view-table .sort-controls {
+      flex-wrap: wrap;
+      gap: 0;
+      padding: 0;
+    }
+
+    .team-view-table .sort-btn {
+      font-size: 11px;
+      padding: 0 4px;
+    }
+
+    .scrollable-content {
+      height: calc(100vh - 90px);
+      height: calc(100dvh - 90px);
+    }
   }
 
   /* Hide any tooltips when popup is visible */
@@ -530,6 +663,24 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    // Size the scroll area to the remaining viewport height (desktop only;
+    // on mobile CSS gives it ~a full screen and the page scrolls to it)
+    const scrollArea = document.querySelector('.scrollable-content');
+    function fitScrollArea() {
+      if (!scrollArea) return;
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        scrollArea.style.height = '';
+        return;
+      }
+      const top = scrollArea.getBoundingClientRect().top + window.scrollY;
+      const stickyTop = scrollArea.previousElementSibling ? scrollArea.previousElementSibling.getBoundingClientRect().bottom : 0;
+      const available = window.innerHeight - Math.max(stickyTop, 0) - 12;
+      scrollArea.style.height = Math.max(available, 320) + 'px';
+    }
+    fitScrollArea();
+    window.addEventListener('resize', fitScrollArea);
+    $(document).on('shown.bs.collapse hidden.bs.collapse', fitScrollArea);
+
     // Note: Leave details popovers are now handled by leave-details-popover.js
     // This script only handles department filters and sorting functionality
 

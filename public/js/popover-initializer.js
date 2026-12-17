@@ -2,6 +2,7 @@ $(document).ready(function() {
   console.log('Popover initializer loaded')
 
   const userSummaryCache = {}
+  const userSummaryInflight = {}
   const USER_TRIGGER = '.user-details-summary-trigger:not(.leave-details-summary-trigger)'
 
   function readUserId($element) {
@@ -61,10 +62,25 @@ $(document).ready(function() {
       trigger: 'hover',
       placement: 'auto',
       container: 'body',
-      delay: { show: 1000, hide: 10 },
+      delay: { show: 150, hide: 10 },
       content: function() {
         const divId = 'tmp-id-' + $.now()
         return detailsInPopup(userId, divId, '/users/summary/')
+      }
+    })
+  })
+
+  // Prefetch on hover so the summary is usually ready when the popover opens
+  $(document).on('mouseenter', USER_TRIGGER, function() {
+    const id = readUserId($(this))
+    if (!id || userSummaryCache[id] || userSummaryInflight[id]) return
+    userSummaryInflight[id] = $.ajax({
+      url: '/users/summary/' + id + '/',
+      success: function(response) {
+        userSummaryCache[id] = response
+      },
+      complete: function() {
+        delete userSummaryInflight[id]
       }
     })
   })

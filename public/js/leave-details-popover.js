@@ -1,5 +1,22 @@
 $(document).ready(function() {
   const LEAVE_TRIGGER_CLASS = 'leave-details-summary-trigger'
+  const leaveCache = {}
+  const leaveInflight = {}
+
+  // Prefetch on hover so the click shows content instantly
+  $(document).on('mouseenter touchstart', '.' + LEAVE_TRIGGER_CLASS, function() {
+    const id = $(this).data('leave-id')
+    if (!id || leaveCache[id] || leaveInflight[id]) return
+    leaveInflight[id] = $.ajax({
+      url: '/calendar/leave-summary/' + id + '/',
+      success: function(response) {
+        leaveCache[id] = response
+      },
+      complete: function() {
+        delete leaveInflight[id]
+      }
+    })
+  })
 
   // Completely remove any existing popover bindings
   $('.' + LEAVE_TRIGGER_CLASS).each(function() {
@@ -25,10 +42,15 @@ $(document).ready(function() {
         const leaveId = $element.data('leave-id')
         const divId = 'tmp-id-' + $.now()
 
+        if (leaveCache[leaveId]) {
+          return '<div id="' + divId + '">' + leaveCache[leaveId] + '</div>'
+        }
+
         // Fetch leave summary via AJAX
         $.ajax({
           url: '/calendar/leave-summary/' + leaveId + '/',
           success: function(response) {
+            leaveCache[leaveId] = response
             $('#' + divId).html(response)
           },
           error: function(xhr, status, error) {
