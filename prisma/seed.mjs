@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import { faker } from '@faker-js/faker'
 import { createRequire } from 'module'
 import bcrypt from 'bcrypt'
