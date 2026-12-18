@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, prisma-7]
   pull_request:
     branches: [dev]
 

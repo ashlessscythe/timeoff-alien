@@ -9,8 +9,8 @@ const { execSync } = require('child_process')
  * on INSERT … RETURNING id. Resync common tables used during registration.
  */
 async function resyncIdSequences() {
-  const { PrismaClient } = require('@prisma/client')
-  const prisma = new PrismaClient()
+  const { newPrismaClient } = require('../../lib/prisma/newClient')
+  const prisma = newPrismaClient()
   const tables = [
     'companies',
     'departments',

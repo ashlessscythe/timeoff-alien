@@ -222,7 +222,7 @@ export async function editLeave(agent, opts) {
 
 /**
  * Build POST body for /settings/leavetypes including all existing rows + optional __new row.
- * @param {import('@prisma/client').PrismaClient} prisma
+ * @param {import('../../lib/prisma/generated/client').PrismaClient} prisma
  */
 export async function buildLeavetypesFormBody(
   prisma,

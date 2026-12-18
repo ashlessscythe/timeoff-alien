@@ -64,8 +64,8 @@ describe('db backup/restore scripts', () => {
       return
     }
 
-    const { PrismaClient } = require('@prisma/client')
-    const prisma = new PrismaClient()
+    const { newPrismaClient } = require('../../lib/prisma/newClient')
+    const prisma = newPrismaClient()
 
     const unique = `vitest-backup-restore-${Date.now()}`
     const now = new Date()
@@ -119,7 +119,7 @@ describe('db backup/restore scripts', () => {
         timeout: 180000
       })
 
-      const prisma2 = new PrismaClient()
+      const prisma2 = newPrismaClient()
       try {
         const restored = await prisma2.companies.findFirst({
           where: { name: unique }

@@ -21,3 +21,4 @@ prisma/app.sqlite-shm
 prisma/app.sqlite-wal
 .env.test
 coverage/
+lib/prisma/generated/

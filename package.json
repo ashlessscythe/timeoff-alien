@@ -36,7 +36,8 @@
   },
   "dependencies": {
     "@handlebars/allow-prototype-access": "^1.0.5",
-    "@prisma/client": "^5.21.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@slack/web-api": "^7.0.0",
     "bcrypt": "^6.0.0",
     "bluebird": "^3.5.4",
@@ -66,8 +67,8 @@
     "passport-google-oauth20": "^1.0.0",
     "passport-http-bearer": "^1.0.1",
     "passport-local": "^1.0.0",
-    "pg": "^8.11.4",
-    "prisma": "^5.21.0",
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1",
     "resend": "^6.35.0",
     "serve-favicon": "^2.5.0",
     "underscore": ">=1.12.1",
@@ -122,17 +123,11 @@
     "start": "npx prisma generate && npx prisma migrate deploy && node scripts/start-prod.js",
     "dev": "node bin/wwww"
   },
-  "prisma": {
-    "seed": "node prisma/seed.mjs"
-  },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
-    "@prisma/client@5.22.0": true,
-    "@prisma/engines@5.22.0": true,
     "bcrypt@6.0.0": true,
     "dtrace-provider@0.8.8": true,
     "fsevents@2.3.3": true,
-    "prisma@5.22.0": true,
     "sqlite3@6.0.1": true
   }
 }

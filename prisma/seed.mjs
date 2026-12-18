@@ -1,11 +1,12 @@
 import { faker } from '@faker-js/faker'
-import { PrismaClient } from '@prisma/client'
+import { createRequire } from 'module'
 import bcrypt from 'bcrypt'
 import fs from 'fs'
 import yargs from 'yargs'
 import { hideBin } from 'yargs/helpers'
 
-const prisma = new PrismaClient()
+const { newPrismaClient } = createRequire(import.meta.url)('../lib/prisma/newClient.js')
+const prisma = newPrismaClient()
 
 // Password requirements following NIST guidelines
 const PASSWORD_MIN_LENGTH = 12

@@ -37,7 +37,7 @@ export async function cleanupCompanyVolatileData(prisma, companyId) {
  * Reset a registered company to a single admin + primary department baseline.
  * Deletes extra users/departments, clears supervisors, restores default dept fields.
  *
- * @param {import('@prisma/client').PrismaClient} prisma
+ * @param {import('../../lib/prisma/generated/client').PrismaClient} prisma
  * @param {{ companyId: number, adminUserId: number, primaryDepartmentId: number, departmentDefaults?: Partial<{ name: string, allowance: number, personal: number, include_public_holidays: boolean, is_accrued_allowance: boolean, allowed_increments: string }> }} opts
  */
 export async function resetCompanyToAdminBaseline(prisma, opts) {
