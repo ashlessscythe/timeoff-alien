@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { defineConfig, env } from 'prisma/config'
+import { defineConfig } from 'prisma/config'
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
@@ -8,6 +8,8 @@ export default defineConfig({
     seed: 'node prisma/seed.mjs'
   },
   datasource: {
-    url: env('DATABASE_URL')
+    // Read directly (not env()) so `prisma generate` works without a DB URL,
+    // e.g. in CI install steps and Docker builds. migrate/seed still need it.
+    url: process.env.DATABASE_URL ?? ''
   }
 })
