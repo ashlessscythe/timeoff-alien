@@ -22,6 +22,18 @@ $(document).ready(function() {
     return null
   }
 
+  function fetchSummary(id, url) {
+    const req = $.ajax({ url: url + id + '/' })
+      .done(function(response) {
+        userSummaryCache[id] = response
+      })
+      .always(function() {
+        delete userSummaryInflight[id]
+      })
+    userSummaryInflight[id] = req
+    return req
+  }
+
   function detailsInPopup(id, divId, url) {
     if (!id) {
       return '<div class="text-danger">Could not load employee summary.</div>'
@@ -34,19 +46,18 @@ $(document).ready(function() {
       return '<div id="' + divId + '">' + userSummaryCache[id] + '</div>'
     }
 
-    $.ajax({
-      url: url + id + '/',
-      success: function(response) {
-        userSummaryCache[id] = response
+    // Reuse the hover prefetch if it is still in flight (avoid a duplicate request)
+    const req = userSummaryInflight[id] || fetchSummary(id, url)
+    req
+      .done(function(response) {
         $('#' + divId).html(response)
-      },
-      error: function(_xhr, _status, error) {
+      })
+      .fail(function(_xhr, _status, error) {
         console.error('Error fetching user summary:', error)
         $('#' + divId).html(
           '<div class="text-danger">Failed to load employee summary.</div>'
         )
-      }
-    })
+      })
 
     return '<div id="' + divId + '">Loading...</div>'
   }
@@ -74,15 +85,7 @@ $(document).ready(function() {
   $(document).on('mouseenter', USER_TRIGGER, function() {
     const id = readUserId($(this))
     if (!id || userSummaryCache[id] || userSummaryInflight[id]) return
-    userSummaryInflight[id] = $.ajax({
-      url: '/users/summary/' + id + '/',
-      success: function(response) {
-        userSummaryCache[id] = response
-      },
-      complete: function() {
-        delete userSummaryInflight[id]
-      }
-    })
+    fetchSummary(id, '/users/summary/')
   })
 
   // Add secondary supervisors modal
