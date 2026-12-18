@@ -13,7 +13,7 @@ import {
 import { resetCompanyToAdminBaseline } from '../support/dbCleanup.mjs'
 import {
   addCalendarDaysIso,
-  addDaysIso,
+  addDaysSameYearIso as addDaysIso,
   nextUtcWeekdayIso as nextUtcWeekdayFrom,
   sameYearRangeIso
 } from '../support/dates.mjs'
@@ -627,7 +627,9 @@ describe('edit pending leave', () => {
       reason: 'show actions'
     })
 
-    const page = await adminAgent.get('/calendar/').redirects(5)
+    const page = await adminAgent
+      .get(`/calendar/?year=${fromDate.slice(0, 4)}`)
+      .redirects(5)
     expect(page.status).toBe(200)
     expect(page.text).toContain('leave-request-actions')
     expect(page.text).toContain('edit-leave-btn')

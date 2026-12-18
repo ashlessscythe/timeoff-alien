@@ -10,10 +10,14 @@ import {
 } from '../support/http.mjs'
 import { resetCompanyToAdminBaseline } from '../support/dbCleanup.mjs'
 import { createRequire } from 'module'
+import { nextNWeekdaysIso } from '../support/dates.mjs'
 
 const require = createRequire(import.meta.url)
 const prisma = require('../../lib/prisma/client.js')
 const leaveConstants = require('../../lib/model/leave_constants.js')
+
+// Future weekdays (year-safe) so bookings never fall in closed past weeks
+const W = nextNWeekdaysIso(5, 3)
 
 function day(iso) {
   return new Date(`${iso}T00:00:00.000Z`)
@@ -97,8 +101,8 @@ async function setupManagerEmployeePendingLeave() {
   })
   await bookLeave(emp, {
     leaveTypeId: holiday.id,
-    fromDate: '2026-12-10',
-    toDate: '2026-12-10',
+    fromDate: W[0],
+    toDate: W[0],
     reason: 'pending'
   })
   const leave = await prisma.leaves.findFirst({
@@ -142,8 +146,8 @@ describe('leave approval', () => {
     })
     await bookLeave(emp, {
       leaveTypeId: holiday.id,
-      fromDate: '2026-12-10',
-      toDate: '2026-12-10',
+      fromDate: W[0],
+      toDate: W[0],
       reason: 'pending'
     })
     const leave = await prisma.leaves.findFirst({
@@ -211,8 +215,8 @@ describe('leave approval', () => {
     const { agent: emp } = await loginAsNewAgent(app, empEmail, TEST_PASSWORD)
     await bookLeave(emp, {
       leaveTypeId: personal.id,
-      fromDate: '2026-12-12',
-      toDate: '2026-12-12',
+      fromDate: W[2],
+      toDate: W[2],
       reason: 'personal pending'
     })
     const leave = await prisma.leaves.findFirst({
@@ -253,8 +257,8 @@ describe('leave approval', () => {
     })
     await bookLeave(emp, {
       leaveTypeId: holiday.id,
-      fromDate: '2026-12-11',
-      toDate: '2026-12-11',
+      fromDate: W[1],
+      toDate: W[1],
       reason: 'self approve try'
     })
     const leave = await prisma.leaves.findFirst({
@@ -316,8 +320,8 @@ describe('leave approval', () => {
         approver_id: mgrUser.id,
         status: leaveConstants.status_new(),
         employee_comment: 'pending-1',
-        date_start: day('2026-12-21'),
-        date_end: day('2026-12-21'),
+        date_start: day(W[3]),
+        date_end: day(W[3]),
         day_part_start: 1,
         day_part_end: 1,
         time_start: null,
@@ -333,8 +337,8 @@ describe('leave approval', () => {
         approver_id: mgrUser.id,
         status: leaveConstants.status_new(),
         employee_comment: 'pending-2',
-        date_start: day('2026-12-22'),
-        date_end: day('2026-12-22'),
+        date_start: day(W[4]),
+        date_end: day(W[4]),
         day_part_start: 1,
         day_part_end: 1,
         time_start: null,

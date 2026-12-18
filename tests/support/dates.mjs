@@ -22,6 +22,25 @@ export function addDaysIso(n) {
   return d.toISOString().slice(0, 10)
 }
 
+/**
+ * Like addDaysIso, but year-safe: tests use offsets up to ~45 days. When
+ * today + `window` days would cross into the next calendar year (inter-year
+ * leave is rejected, Jan 1 is a holiday), anchor the offsets at Jan 5 of the
+ * next year instead of today so every date lands in the same year.
+ */
+export function addDaysSameYearIso(n, window = 45) {
+  const today = new Date()
+  today.setUTCHours(12, 0, 0, 0)
+  const end = new Date(today)
+  end.setUTCDate(end.getUTCDate() + window)
+  const anchor =
+    end.getUTCFullYear() === today.getUTCFullYear()
+      ? today
+      : new Date(Date.UTC(today.getUTCFullYear() + 1, 0, 5, 12))
+  anchor.setUTCDate(anchor.getUTCDate() + n)
+  return anchor.toISOString().slice(0, 10)
+}
+
 export function addCalendarDaysIso(iso, days) {
   const d = new Date(`${iso}T12:00:00.000Z`)
   d.setUTCDate(d.getUTCDate() + days)

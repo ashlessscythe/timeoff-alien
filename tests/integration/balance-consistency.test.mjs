@@ -146,7 +146,7 @@ describe('balance consistency across app surfaces', () => {
       data: { auto_approve: true }
     })
 
-    const [holidayFrom, holidayTo, personalDay] = nextNWeekdaysIso(3, 14)
+    const [holidayFrom, holidayTo, personalDay] = nextNWeekdaysIso(3, 1)
     const testYear = holidayFrom.slice(0, 4)
 
     await bookLeave(adminAgent, {
@@ -215,7 +215,7 @@ describe('balance consistency across app surfaces', () => {
       where: { company_id: admin.company_id, name: personalName }
     })
 
-    const [pendingDay] = nextNWeekdaysIso(1, 20)
+    const [pendingDay] = nextNWeekdaysIso(1, 1)
     const testYear = pendingDay.slice(0, 4)
 
     const { agent: empAgent } = await loginAsNewAgent(app, empEmail, TEST_PASSWORD)
@@ -260,7 +260,7 @@ describe('balance consistency across app surfaces', () => {
     await setupDepartmentAllowance(admin.department_id, admin.id)
     await setupWorkWeekSchedule(admin.company_id, admin.id)
 
-    const [adjDay] = nextNWeekdaysIso(1, 14)
+    const [adjDay] = nextNWeekdaysIso(1, 1)
     const testYear = adjDay.slice(0, 4)
 
     await prisma.user_allowance_adjustment.upsert({
